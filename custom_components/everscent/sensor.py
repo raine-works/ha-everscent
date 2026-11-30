@@ -13,7 +13,7 @@ from homeassistant.components.sensor import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import EverScentConfigEntry
+from .coordinator import EverScentConfigEntry, EverScentDataUpdateCoordinator
 from .entity import EverScentEntity
 
 
@@ -99,7 +99,10 @@ class EverScentSensor(EverScentEntity, SensorEntity):
     entity_description: EverScentSensorDescription
 
     def __init__(
-        self, coordinator, device_id: int, description: EverScentSensorDescription
+        self,
+        coordinator: EverScentDataUpdateCoordinator,
+        device_id: int,
+        description: EverScentSensorDescription,
     ) -> None:
         """Initialize the sensor."""
         super().__init__(coordinator, device_id)

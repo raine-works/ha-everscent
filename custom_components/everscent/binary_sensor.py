@@ -14,7 +14,7 @@ from homeassistant.components.binary_sensor import (
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
-from .coordinator import EverScentConfigEntry
+from .coordinator import EverScentConfigEntry, EverScentDataUpdateCoordinator
 from .entity import EverScentEntity
 
 
@@ -91,7 +91,10 @@ class EverScentBinarySensor(EverScentEntity, BinarySensorEntity):
     entity_description: EverScentBinaryDescription
 
     def __init__(
-        self, coordinator, device_id: int, description: EverScentBinaryDescription
+        self,
+        coordinator: EverScentDataUpdateCoordinator,
+        device_id: int,
+        description: EverScentBinaryDescription,
     ) -> None:
         """Initialize the binary sensor."""
         super().__init__(coordinator, device_id)
