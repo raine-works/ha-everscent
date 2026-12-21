@@ -1,4 +1,4 @@
-"""Config flow tests (require pytest-homeassistant-custom-component)."""
+"""Config flow tests (require pytest-homeassistant)."""
 
 from __future__ import annotations
 
@@ -7,13 +7,13 @@ from unittest.mock import patch
 import aiohttp
 import pytest
 
-pytest.importorskip("pytest_homeassistant_custom_component")
+pytest.importorskip("pytest_homeassistant")
 
 from homeassistant.config_entries import SOURCE_USER  # noqa: E402
 from homeassistant.const import CONF_EMAIL, CONF_PASSWORD  # noqa: E402
 from homeassistant.core import HomeAssistant  # noqa: E402
 from homeassistant.data_entry_flow import FlowResultType  # noqa: E402
-from pytest_homeassistant_custom_component.test_util.aiohttp import (  # noqa: E402
+from pytest_homeassistant.test_util.aiohttp import (  # noqa: E402
     AiohttpClientMocker,
 )
 
