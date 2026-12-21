@@ -19,6 +19,7 @@ from everscent_under_test.api import (  # noqa: E402
     EverScentAuth,
     EverScentAuthError,
     EverScentClient,
+    EverScentConnectionError,
 )
 from everscent_under_test.const import API_BASE  # noqa: E402
 
@@ -181,23 +182,23 @@ async def test_401_retries_with_fresh_token(session: aiohttp.ClientSession) -> N
 async def test_request_connection_error_raises_api_error(
     session: aiohttp.ClientSession,
 ) -> None:
-    """Network errors from the backend surface as EverScentApiError."""
+    """Network errors from the backend surface as EverScentConnectionError."""
     client = _authed_client(session)
     with aioresponses() as m:
         m.get(
             f"{API_BASE}/User/user-context",
             exception=aiohttp.ClientConnectionError("down"),
         )
-        with pytest.raises(EverScentApiError):
+        with pytest.raises(EverScentConnectionError):
             await client.async_get_user_context()
 
 
 async def test_request_timeout_raises_api_error(session: aiohttp.ClientSession) -> None:
-    """Timeouts from the backend surface as EverScentApiError."""
+    """Timeouts from the backend surface as EverScentConnectionError."""
     client = _authed_client(session)
     with aioresponses() as m:
         m.get(f"{API_BASE}/User/user-context", exception=TimeoutError())
-        with pytest.raises(EverScentApiError):
+        with pytest.raises(EverScentConnectionError):
             await client.async_get_user_context()
 
 
@@ -234,11 +235,11 @@ async def test_refresh_non_json_error_is_api_error(
 async def test_refresh_connection_error_is_api_error(
     session: aiohttp.ClientSession,
 ) -> None:
-    """Network errors during token refresh surface as EverScentApiError."""
+    """Network errors during token refresh surface as EverScentConnectionError."""
     auth = EverScentAuth(session, "refresh-1")
     with aioresponses() as m:
         m.post(TOKEN_URL, exception=aiohttp.ClientConnectionError("down"))
-        with pytest.raises(EverScentApiError):
+        with pytest.raises(EverScentConnectionError):
             await auth.async_get_id_token()
 
 
@@ -253,12 +254,13 @@ async def test_login_connection_error_is_api_error(
 
 
 async def test_4xx_raises_api_error(session: aiohttp.ClientSession) -> None:
-    """A non-401 error status raises EverScentApiError."""
+    """A non-401 error status raises EverScentApiError: the backend was reached."""
     client = _authed_client(session)
     with aioresponses() as m:
         m.get(f"{API_BASE}/User/user-context", status=500, body="boom")
-        with pytest.raises(EverScentApiError):
+        with pytest.raises(EverScentApiError) as raised:
             await client.async_get_user_context()
+    assert not isinstance(raised.value, EverScentConnectionError)
 
 
 async def test_quick_scent_sends_device_ids_and_diffusion(

@@ -31,4 +31,6 @@ The API is undocumented and may change at any time. This project was built by ob
 
 ## Errors
 
+When a poll fails, the entities are unavailable until one succeeds. An outage (no network, a timeout) is logged at info level; an error the cloud answers with is logged as an error.
+
 When a command fails, Home Assistant shows "Error communicating with EverScent" or asks you to re-authenticate.

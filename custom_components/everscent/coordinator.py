@@ -10,9 +10,18 @@ from typing import Any
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.exceptions import ConfigEntryAuthFailed, HomeAssistantError
-from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
+from homeassistant.helpers.update_coordinator import (
+    DataUpdateCoordinator,
+    UpdateFailed,
+    UpdateFailedUnreachable,
+)
 
-from .api import EverScentApiError, EverScentAuthError, EverScentClient
+from .api import (
+    EverScentApiError,
+    EverScentAuthError,
+    EverScentClient,
+    EverScentConnectionError,
+)
 from .const import DEFAULT_SCAN_INTERVAL, DOMAIN
 
 _LOGGER = logging.getLogger(__name__)
@@ -77,6 +86,9 @@ class EverScentDataUpdateCoordinator(DataUpdateCoordinator[dict[int, dict[str, A
         except EverScentAuthError as err:
             # Starts a reauth flow for the config entry.
             raise ConfigEntryAuthFailed(f"Authentication failed: {err}") from err
+        except EverScentConnectionError as err:
+            # A passing outage: Home Assistant logs it at info level, not error
+            raise UpdateFailedUnreachable(f"Can't reach EverScent: {err}") from err
         except EverScentApiError as err:
             raise UpdateFailed(f"Error communicating with EverScent: {err}") from err
 
