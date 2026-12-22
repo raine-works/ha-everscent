@@ -42,7 +42,8 @@ no local control. It has no Python dependencies beyond Home Assistant (`requirem
 
 - All I/O is async through `EverScentClient` on `async_get_clientsession`. Setup raises `ConfigEntryAuthFailed` for a
   rejected token and `ConfigEntryNotReady` for other API errors; the coordinator turns a failed poll into
-  `UpdateFailed` and user actions fail as `HomeAssistantError` (`translate_api_errors`).
+  `UpdateFailed` (`UpdateFailedUnreachable` when the cloud can't be reached, `EverScentConnectionError`) and user
+  actions fail as `HomeAssistantError` (`translate_api_errors`).
 - Credentials: the password is used only at sign-in and never stored; the config entry holds the email and the
   Firebase refresh token, which is never logged (the flow logs errors, not tokens).
 - The backend API is undocumented and may change: keep the endpoints in `docs/how-it-works.md` in step with `api.py`.
