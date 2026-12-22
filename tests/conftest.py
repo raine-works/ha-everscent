@@ -8,7 +8,7 @@ Two kinds of tests live here:
   need no Home Assistant install.
 * ``test_config_flow.py``, ``test_services.py``, ``test_coordinator.py`` and
   ``test_entities.py`` — run a real Home Assistant instance via
-  ``pytest-homeassistant-custom-component``, using the fixtures at the end of
+  ``pytest-homeassistant``, using the fixtures at the end of
   this module. Those tests skip themselves when that harness is not installed.
 """
 
@@ -35,9 +35,9 @@ if str(_ROOT) not in sys.path:
 # Register the Home Assistant test plugin only when it is available, so the
 # lightweight unit environment (no Home Assistant) still collects cleanly.
 try:  # noqa: SIM105
-    import pytest_homeassistant_custom_component  # noqa: F401
+    import pytest_homeassistant  # noqa: F401
 
-    pytest_plugins = ("pytest_homeassistant_custom_component",)
+    pytest_plugins = ("pytest_homeassistant",)
 except ImportError:
     pass
 
@@ -119,7 +119,7 @@ def mock_client() -> Iterator[AsyncMock]:
 @pytest.fixture
 def config_entry() -> Any:
     """Return an EverScent config entry holding the token ``"refresh"``."""
-    from pytest_homeassistant_custom_component.common import MockConfigEntry
+    from pytest_homeassistant.common import MockConfigEntry
 
     from custom_components.everscent.const import CONF_REFRESH_TOKEN, DOMAIN
 

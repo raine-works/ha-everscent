@@ -60,6 +60,10 @@ class EverScentApiError(Exception):
     """Raised when an EverScent backend request fails."""
 
 
+class EverScentConnectionError(EverScentApiError):
+    """Raised when Firebase or the backend can't be reached (network, timeout)."""
+
+
 async def _async_firebase_post(
     session: ClientSession, url: str, **kwargs: Any
 ) -> dict[str, Any]:
@@ -76,7 +80,9 @@ async def _async_firebase_post(
             status = resp.status
             text = await resp.text()
     except (ClientError, TimeoutError) as err:
-        raise EverScentApiError(f"Error connecting to Firebase: {err!r}") from err
+        raise EverScentConnectionError(
+            f"Error connecting to Firebase: {err!r}"
+        ) from err
 
     try:
         data = json.loads(text) if text else {}
@@ -197,7 +203,7 @@ class EverScentClient:
                     status = resp.status
                     text = await resp.text()
             except (ClientError, TimeoutError) as err:
-                raise EverScentApiError(
+                raise EverScentConnectionError(
                     f"Error connecting to EverScent ({method} {path}): {err!r}"
                 ) from err
 

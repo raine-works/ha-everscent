@@ -1,8 +1,10 @@
 {
   "domain": "everscent",
   "name": "EverScent",
+  "categories": ["appliances_cleaning"],
   "codeowners": ["@raine-works"],
   "config_flow": true,
+  "connectivity": ["cloud"],
   "documentation": "https://github.com/raine-works/ha-everscent",
   "integration_type": "hub",
   "iot_class": "cloud_polling",

@@ -1,4 +1,4 @@
-"""Entity platform tests (require pytest-homeassistant-custom-component)."""
+"""Entity platform tests (require pytest-homeassistant)."""
 
 from __future__ import annotations
 
@@ -6,7 +6,7 @@ from unittest.mock import AsyncMock
 
 import pytest
 
-pytest.importorskip("pytest_homeassistant_custom_component")
+pytest.importorskip("pytest_homeassistant")
 
 from homeassistant.const import (  # noqa: E402
     ATTR_ENTITY_ID,
@@ -20,7 +20,7 @@ from homeassistant.helpers import (  # noqa: E402
     device_registry as dr,
     entity_registry as er,
 )
-from pytest_homeassistant_custom_component.common import (  # noqa: E402
+from pytest_homeassistant.common import (  # noqa: E402
     MockConfigEntry,
     mock_restore_cache_with_extra_data,
 )
@@ -62,7 +62,9 @@ async def test_device_registered(
     hass: HomeAssistant, init_integration: MockConfigEntry
 ) -> None:
     """The diffuser becomes one device, named and identified from its detail."""
-    device = dr.async_get(hass).async_get_device(identifiers={(DOMAIN, str(DEVICE_ID))})
+    device = dr.async_get(hass).async_get_device_by_identifier(
+        (DOMAIN, str(DEVICE_ID)), init_integration.entry_id
+    )
     assert device is not None
     assert device.name == "Hallway"
     assert device.manufacturer == "EverScent"

@@ -1,19 +1,20 @@
-"""Setup and polling tests (require pytest-homeassistant-custom-component)."""
+"""Setup and polling tests (require pytest-homeassistant)."""
 
 from __future__ import annotations
 
 from datetime import timedelta
+import logging
 from unittest.mock import AsyncMock, patch
 
 import pytest
 
-pytest.importorskip("pytest_homeassistant_custom_component")
+pytest.importorskip("pytest_homeassistant")
 
 from homeassistant.config_entries import SOURCE_REAUTH, ConfigEntryState  # noqa: E402
 from homeassistant.const import STATE_ON, STATE_UNAVAILABLE  # noqa: E402
 from homeassistant.core import HomeAssistant  # noqa: E402
 from homeassistant.util import dt as dt_util  # noqa: E402
-from pytest_homeassistant_custom_component.common import (  # noqa: E402
+from pytest_homeassistant.common import (  # noqa: E402
     MockConfigEntry,
     async_fire_time_changed,
 )
@@ -21,6 +22,7 @@ from pytest_homeassistant_custom_component.common import (  # noqa: E402
 from custom_components.everscent.api import (  # noqa: E402
     EverScentApiError,
     EverScentAuthError,
+    EverScentConnectionError,
 )
 from custom_components.everscent.const import (  # noqa: E402
     CONF_REFRESH_TOKEN,
@@ -97,6 +99,31 @@ async def test_poll_api_error_marks_entities_unavailable(
     mock_client.async_get_device_list.side_effect = None
     await _poll(hass)
     assert hass.states.get(POWER).state == STATE_ON
+
+
+@pytest.mark.parametrize(
+    ("error", "level"),
+    [
+        (EverScentConnectionError("timed out"), logging.INFO),
+        (EverScentApiError("500 boom"), logging.ERROR),
+    ],
+)
+async def test_an_outage_is_not_logged_as_an_error(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    mock_client: AsyncMock,
+    caplog: pytest.LogCaptureFixture,
+    error: Exception,
+    level: int,
+) -> None:
+    """An unreachable cloud logs at info level; an answer that's wrong, at error."""
+    caplog.set_level(logging.INFO)
+    mock_client.async_get_device_list.side_effect = error
+    await _poll(hass)
+
+    assert hass.states.get(POWER).state == STATE_UNAVAILABLE
+    logged = [r.levelno for r in caplog.records if str(error) in r.getMessage()]
+    assert logged == [level]
 
 
 async def test_poll_auth_error_starts_reauth(

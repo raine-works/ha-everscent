@@ -1,6 +1,6 @@
 # Installation
 
-EverScent is a custom integration. It needs Home Assistant 2024.12.0 or newer.
+EverScent is a custom integration. It needs Home Assistant 2026.12.0 or newer.
 
 ## Home Assistant Marketplace (recommended)
 
