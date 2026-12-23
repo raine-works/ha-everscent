@@ -80,7 +80,7 @@
       "fields": {
         "device_id": {
           "name": "Device ID",
-          "description": "EverScent device id (see the device's diagnostics or the schedule switch attributes)."
+          "description": "EverScent's own number for the diffuser, not Home Assistant's device id (the documentation shows how to read it)."
         },
         "schedule_group_id": {
           "name": "Schedule group ID",

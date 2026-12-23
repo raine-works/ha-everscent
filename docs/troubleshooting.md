@@ -26,6 +26,8 @@ Fragrance level is passed through from the cloud as is. Use the Fragrance low bi
 
 Firmware version, Wi-Fi network, Location, Firmware update available and Acknowledge empty bottle are disabled by default. Enable them from the device's entity list.
 
+A diffuser or schedule added after the integration loaded has no entities yet. Reload it under Settings → Devices & services → EverScent.
+
 ## Reporting a problem
 
 Open an issue at [github.com/raine-works/ha-everscent/issues](https://github.com/raine-works/ha-everscent/issues). Include the Firmware version and the relevant Home Assistant logs.
