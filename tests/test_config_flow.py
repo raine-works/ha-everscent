@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+from typing import Any
 from unittest.mock import patch
 
 import aiohttp
@@ -65,7 +67,131 @@ async def test_credentials_flow(
 
     assert result["type"] is FlowResultType.CREATE_ENTRY
     assert result["title"] == "user@example.com"
-    assert result["data"][CONF_REFRESH_TOKEN] == "refresh-xyz"
+    # The entry holds the email and the refresh token, never the password.
+    assert result["data"] == {
+        CONF_EMAIL: "user@example.com",
+        CONF_REFRESH_TOKEN: "refresh-xyz",
+    }
+    assert CONF_PASSWORD not in result["result"].data
+
+
+async def test_reauth_credentials_flow(
+    hass: HomeAssistant, aioclient_mock: AiohttpClientMocker, config_entry: Any
+) -> None:
+    """Reauth with a password stores the new refresh token, not the password."""
+    config_entry.add_to_hass(hass)
+    aioclient_mock.post(
+        FIREBASE_SIGNIN_URL,
+        json={"idToken": "id", "refreshToken": "refresh-new", "expiresIn": "3600"},
+    )
+    result = await config_entry.start_reauth_flow(hass)
+    assert result["type"] is FlowResultType.MENU
+    result = await hass.config_entries.flow.async_configure(
+        result["flow_id"], {"next_step_id": "credentials"}
+    )
+
+    with patch(SETUP, return_value=True):
+        result = await hass.config_entries.flow.async_configure(
+            result["flow_id"],
+            {CONF_EMAIL: "user@example.com", CONF_PASSWORD: "pw"},
+        )
+        await hass.async_block_till_done()
+
+    assert result["type"] is FlowResultType.ABORT
+    assert result["reason"] == "reauth_successful"
+    assert dict(config_entry.data) == {
+        CONF_EMAIL: "user@example.com",
+        CONF_REFRESH_TOKEN: "refresh-new",
+    }
+
+
+# Distinctive values, so finding one in the log can only mean it leaked.
+SECRET_PASSWORD = "hunter2-secret-password"
+SECRET_TOKEN = "secret-refresh-token-abc123"
+
+
+@pytest.mark.parametrize(
+    ("step", "user_input", "mock"),
+    [
+        (
+            "credentials",
+            {CONF_EMAIL: "user@example.com", CONF_PASSWORD: SECRET_PASSWORD},
+            {
+                "url": FIREBASE_SIGNIN_URL,
+                "json": {
+                    "idToken": "id",
+                    "refreshToken": SECRET_TOKEN,
+                    "expiresIn": "3600",
+                },
+            },
+        ),
+        (
+            "credentials",
+            {CONF_EMAIL: "user@example.com", CONF_PASSWORD: SECRET_PASSWORD},
+            {
+                "url": FIREBASE_SIGNIN_URL,
+                "status": 400,
+                "json": {"error": {"message": "INVALID_LOGIN_CREDENTIALS"}},
+            },
+        ),
+        (
+            "credentials",
+            {CONF_EMAIL: "user@example.com", CONF_PASSWORD: SECRET_PASSWORD},
+            {"url": FIREBASE_SIGNIN_URL, "exc": aiohttp.ClientConnectionError()},
+        ),
+        (
+            "token",
+            {CONF_REFRESH_TOKEN: SECRET_TOKEN},
+            {
+                "url": FIREBASE_TOKEN_URL,
+                "json": {
+                    "id_token": "id",
+                    "refresh_token": SECRET_TOKEN,
+                    "expires_in": "3600",
+                },
+            },
+        ),
+        (
+            "token",
+            {CONF_REFRESH_TOKEN: SECRET_TOKEN},
+            {
+                "url": FIREBASE_TOKEN_URL,
+                "status": 400,
+                "json": {"error": {"message": "TOKEN_EXPIRED"}},
+            },
+        ),
+    ],
+    ids=[
+        "credentials-ok",
+        "credentials-invalid",
+        "credentials-unreachable",
+        "token-ok",
+        "token-invalid",
+    ],
+)
+async def test_flow_never_logs_secrets(
+    hass: HomeAssistant,
+    aioclient_mock: AiohttpClientMocker,
+    caplog: pytest.LogCaptureFixture,
+    step: str,
+    user_input: dict[str, str],
+    mock: dict[str, Any],
+) -> None:
+    """Neither the password nor the refresh token reaches the log, even at DEBUG."""
+    caplog.set_level(logging.DEBUG)
+    aioclient_mock.post(**mock)
+    aioclient_mock.get(
+        f"{API_BASE}/User/user-context",
+        json={"name": "Raine", "email": "user@example.com", "phone": "1"},
+    )
+    result = await _start_user_flow(hass, step)
+
+    with patch(SETUP, return_value=True):
+        await hass.config_entries.flow.async_configure(result["flow_id"], user_input)
+        await hass.async_block_till_done()
+
+    assert SECRET_PASSWORD not in caplog.text
+    assert SECRET_TOKEN not in caplog.text
 
 
 async def test_credentials_invalid_auth(
