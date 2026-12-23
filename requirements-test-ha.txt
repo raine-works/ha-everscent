@@ -1,4 +1,4 @@
-# Home Assistant config-flow tests. Brings in Home Assistant with a compatible
-# aiohttp; kept separate from requirements-test.txt (whose aioresponses pin
-# needs an older aiohttp).
+# Home Assistant tests. Brings in Home Assistant; kept separate from
+# requirements-test.txt, whose API tests need no Home Assistant and run in
+# seconds.
 pytest-homeassistant[bluetooth]==2026.12.3
