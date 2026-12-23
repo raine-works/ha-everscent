@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
 from typing import Any
 
 from homeassistant.components.switch import SwitchDeviceClass, SwitchEntity
@@ -13,7 +14,7 @@ from .coordinator import (
     EverScentDataUpdateCoordinator,
     translate_api_errors,
 )
-from .entity import EverScentEntity
+from .entity import EverScentEntity, async_add_as_found
 
 
 async def async_setup_entry(
@@ -23,16 +24,16 @@ async def async_setup_entry(
 ) -> None:
     """Set up switches for each device and its schedules."""
     coordinator = entry.runtime_data
-    entities: list[SwitchEntity] = []
-    for device_id in coordinator.data:
-        entities.append(EverScentPowerSwitch(coordinator, device_id))
-        for schedule in coordinator.data[device_id]["schedules"]:
-            entities.append(
-                EverScentScheduleSwitch(
+
+    def _entities() -> Iterator[EverScentEntity]:
+        for device_id, device in coordinator.data.items():
+            yield EverScentPowerSwitch(coordinator, device_id)
+            for schedule in device["schedules"]:
+                yield EverScentScheduleSwitch(
                     coordinator, device_id, schedule["scheduleGroupId"]
                 )
-            )
-    async_add_entities(entities)
+
+    async_add_as_found(entry, async_add_entities, _entities)
 
 
 class EverScentPowerSwitch(EverScentEntity, SwitchEntity):

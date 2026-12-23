@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from typing import Any
-from unittest.mock import AsyncMock, patch
+from unittest.mock import AsyncMock, MagicMock, patch
 
 import pytest
 
@@ -174,6 +174,53 @@ async def test_delete_schedule(
     """delete_schedule deletes the schedule by group id."""
     await hass.services.async_call(DOMAIN, "delete_schedule", DELETE, blocking=True)
     mock_client.async_delete_schedule.assert_awaited_once_with("group-1")
+
+
+def _account(device_id: int, group_id: str) -> AsyncMock:
+    """Return a client for an account with one diffuser and one schedule."""
+    client = AsyncMock()
+    client.auth = MagicMock(refresh_token="refresh")
+    client.async_get_device_list.return_value = [{"id": device_id}]
+    client.async_get_device.return_value = {"deviceName": f"Diffuser {device_id}"}
+    client.async_get_schedules.return_value = [{"scheduleGroupId": group_id}]
+    return client
+
+
+async def test_delete_schedule_uses_the_account_it_is_on(hass: HomeAssistant) -> None:
+    """With two accounts, the one with the schedule deletes it, or neither does."""
+    first, second = _account(1, "group-1"), _account(2, "group-2")
+    with patch(CLIENT, side_effect=[first, second]), patch(AUTH) as auth:
+        auth.return_value.async_get_id_token = AsyncMock()
+        for email in ("a@example.com", "b@example.com"):
+            _entry(email).add_to_hass(hass)
+        assert await async_setup_component(hass, DOMAIN, {})
+        await hass.async_block_till_done()
+
+        await hass.services.async_call(
+            DOMAIN, "delete_schedule", {"schedule_group_id": "group-2"}, blocking=True
+        )
+        second.async_delete_schedule.assert_awaited_once_with("group-2")
+        first.async_delete_schedule.assert_not_awaited()
+
+        with pytest.raises(ServiceValidationError, match="group-3"):
+            await hass.services.async_call(
+                DOMAIN,
+                "delete_schedule",
+                {"schedule_group_id": "group-3"},
+                blocking=True,
+            )
+        first.async_delete_schedule.assert_not_awaited()
+        second.async_delete_schedule.assert_awaited_once()
+
+
+async def test_delete_schedule_newer_than_the_last_poll(
+    hass: HomeAssistant, init_integration: MockConfigEntry, mock_client: AsyncMock
+) -> None:
+    """With one account, a schedule its last poll didn't have is still deleted."""
+    await hass.services.async_call(
+        DOMAIN, "delete_schedule", {"schedule_group_id": "new"}, blocking=True
+    )
+    mock_client.async_delete_schedule.assert_awaited_once_with("new")
 
 
 async def test_action_api_error_raises_home_assistant_error(

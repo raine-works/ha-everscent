@@ -13,7 +13,7 @@ from .const import (
     QUICK_SCENT_MIN_DURATION,
 )
 from .coordinator import EverScentConfigEntry, EverScentDataUpdateCoordinator
-from .entity import EverScentEntity
+from .entity import EverScentEntity, async_add_as_found
 
 
 async def async_setup_entry(
@@ -23,9 +23,13 @@ async def async_setup_entry(
 ) -> None:
     """Set up EverScent number entities."""
     coordinator = entry.runtime_data
-    async_add_entities(
-        EverScentQuickScentDurationNumber(coordinator, device_id)
-        for device_id in coordinator.data
+    async_add_as_found(
+        entry,
+        async_add_entities,
+        lambda: (
+            EverScentQuickScentDurationNumber(coordinator, device_id)
+            for device_id in coordinator.data
+        ),
     )
 
 

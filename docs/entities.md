@@ -9,7 +9,7 @@ Each diffuser on your account is a Home Assistant device (manufacturer EverScent
 | Power | Turns the diffuser on or off. On means the cloud reports it active. |
 | Schedule HH:MM-HH:MM | One per configured schedule, named from its time window. On means the schedule is enabled. Turning it off disables it without deleting it. |
 
-A schedule switch has these attributes: `schedule_group_id`, `days` (0 is Sunday, 6 is Saturday), `start_time`, `end_time`, `diffusing_seconds`, `pausing_seconds` and `concentration`. Use `schedule_group_id` with the [actions](actions.md). A switch becomes unavailable when its schedule is deleted. Switches are made when the integration loads: reload it to get one for a schedule added since.
+A schedule switch has these attributes: `schedule_group_id`, `days` (0 is Sunday, 6 is Saturday), `start_time`, `end_time`, `diffusing_seconds`, `pausing_seconds` and `concentration`. Use `schedule_group_id` with the [actions](actions.md). A switch becomes unavailable when its schedule is deleted. A schedule added since, in the EverScent app or with an action, gets its switch at the next poll.
 
 ## Sensors
 

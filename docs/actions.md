@@ -64,6 +64,8 @@ data:
   schedule_group_id: "cfd1535c-1604-43ff-a9ed-7eb3a188024a"
 ```
 
-After either action the integration refreshes its data. A new schedule's switch appears once the integration is reloaded (Settings → Devices & services → EverScent → Reload).
+With more than one EverScent account, the schedule is deleted from the account it's on. If none of them has it, the action fails with "Unknown EverScent schedule group id".
+
+After either action the integration refreshes its data. A new schedule's switch appears with that refresh.
 
 The actions are registered when the integration loads and stay available while Home Assistant runs. With no EverScent account set up they fail with "No EverScent account is configured".

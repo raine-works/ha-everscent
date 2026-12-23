@@ -14,7 +14,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 
 from .coordinator import EverScentConfigEntry, EverScentDataUpdateCoordinator
-from .entity import EverScentEntity
+from .entity import EverScentEntity, async_add_as_found
 
 
 @dataclass(frozen=True, kw_only=True)
@@ -86,10 +86,14 @@ async def async_setup_entry(
 ) -> None:
     """Set up sensors for each device."""
     coordinator = entry.runtime_data
-    async_add_entities(
-        EverScentSensor(coordinator, device_id, description)
-        for device_id in coordinator.data
-        for description in SENSORS
+    async_add_as_found(
+        entry,
+        async_add_entities,
+        lambda: (
+            EverScentSensor(coordinator, device_id, description)
+            for device_id in coordinator.data
+            for description in SENSORS
+        ),
     )
 
 

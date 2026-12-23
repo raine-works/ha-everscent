@@ -4,7 +4,7 @@ EverScent is a cloud-polling integration. The diffuser only accepts commands rel
 
 ## Polling
 
-Every 60 seconds the integration fetches the device list, then each device's detail and schedules. After a command it requests a refresh at once, except after a quick scent. Entities are made when the integration loads, so a diffuser or schedule added later needs a reload.
+Every 60 seconds the integration fetches the device list, then each device's detail and schedules. After a command it requests a refresh at once, except after a quick scent. A diffuser or schedule added later gets its entities at the first poll that finds it.
 
 ## Authentication
 

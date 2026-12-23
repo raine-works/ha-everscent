@@ -26,7 +26,7 @@ Fragrance level is passed through from the cloud as is. Use the Fragrance low bi
 
 Firmware version, Wi-Fi network, Location, Firmware update available and Acknowledge empty bottle are disabled by default. Enable them from the device's entity list.
 
-A diffuser or schedule added after the integration loaded has no entities yet. Reload it under Settings → Devices & services → EverScent.
+A diffuser or schedule you just added gets its entities at the next poll, within a minute.
 
 ## Reporting a problem
 

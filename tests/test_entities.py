@@ -148,6 +148,50 @@ async def test_schedule_switch_unavailable_once_deleted(
     assert hass.states.get(entity_id).state == STATE_UNAVAILABLE
 
 
+async def test_new_schedule_gets_a_switch(
+    hass: HomeAssistant, init_integration: MockConfigEntry, mock_client: AsyncMock
+) -> None:
+    """A schedule a later poll finds gets its switch, once, without a reload."""
+    (schedule,) = mock_client.async_get_schedules.return_value
+    mock_client.async_get_schedules.return_value = [
+        schedule,
+        {**schedule, "scheduleGroupId": "group-2", "isActive": False},
+    ]
+    before = len(hass.states.async_all())
+    for _ in range(2):
+        await init_integration.runtime_data.async_refresh()
+        await hass.async_block_till_done()
+    assert _state(hass, "switch", "schedule_group-2").state == STATE_OFF
+    assert _state(hass, "switch", "schedule_group-1").state == STATE_ON
+    assert len(hass.states.async_all()) == before + 1
+
+
+async def test_new_diffuser_gets_its_entities(
+    hass: HomeAssistant,
+    init_integration: MockConfigEntry,
+    mock_client: AsyncMock,
+    caplog: pytest.LogCaptureFixture,
+) -> None:
+    """A diffuser a later poll finds gets every entity the first one has."""
+    registry = er.async_get(hass)
+
+    def _keys(device_id: int) -> set[tuple[str, str]]:
+        return {
+            (entry.domain, entry.unique_id.removeprefix(f"{device_id}_"))
+            for entry in er.async_entries_for_config_entry(
+                registry, init_integration.entry_id
+            )
+            if entry.unique_id.startswith(f"{device_id}_")
+        }
+
+    assert _keys(2000) == set()
+    mock_client.async_get_device_list.return_value = [{"id": DEVICE_ID}, {"id": 2000}]
+    await init_integration.runtime_data.async_refresh()
+    await hass.async_block_till_done()
+    assert _keys(2000) == _keys(DEVICE_ID)
+    assert "does not generate unique IDs" not in caplog.text
+
+
 @pytest.mark.parametrize(
     ("error", "translation_key"),
     [
