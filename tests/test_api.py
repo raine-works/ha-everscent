@@ -5,14 +5,15 @@ from __future__ import annotations
 from collections.abc import AsyncIterator
 import re
 from typing import Any
+from unittest.mock import Mock
 
 import aiohttp
 import pytest
 
 # aioresponses is only present in the lightweight unit environment; skip this
-# whole module in the Home Assistant test environment (which pins a newer,
-# incompatible aiohttp).
-aioresponses = pytest.importorskip("aioresponses").aioresponses
+# whole module in the Home Assistant test environment.
+aioresponses_core = pytest.importorskip("aioresponses.core")
+aioresponses = aioresponses_core.aioresponses
 
 from everscent_under_test.api import (  # noqa: E402
     EverScentApiError,
@@ -27,6 +28,25 @@ TOKEN_URL = re.compile(r"https://securetoken\.googleapis\.com/v1/token.*")
 SIGNIN_URL = re.compile(
     r"https://identitytoolkit\.googleapis\.com/v1/accounts:signInWithPassword.*"
 )
+
+
+class MockedResponse(aiohttp.ClientResponse):
+    """A response aioresponses can build on aiohttp 3.14.
+
+    aiohttp now requires ``stream_writer``, which aioresponses 0.7.9 doesn't
+    pass. A mocked response sends nothing, so it is never used.
+    """
+
+    def __init__(self, *args: Any, **kwargs: Any) -> None:
+        """Fill in the argument aioresponses leaves out."""
+        kwargs.setdefault("stream_writer", Mock())
+        super().__init__(*args, **kwargs)
+
+
+@pytest.fixture(autouse=True)
+def mocked_response_class(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Have aioresponses build its responses as MockedResponse."""
+    monkeypatch.setattr(aioresponses_core, "ClientResponse", MockedResponse)
 
 
 @pytest.fixture

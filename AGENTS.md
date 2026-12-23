@@ -28,7 +28,7 @@ no local control. It has no Python dependencies beyond Home Assistant (`requirem
 
 ### Checks and releases
 
-- Two test environments, because `aioresponses` needs an older `aiohttp` than Home Assistant does
+- Two test environments, so the API tests run without installing Home Assistant
   ([docs/development.md](docs/development.md)): `pip install -r requirements-test.txt` then `ruff check .`,
   `ruff format --check .` and `pytest -q` for the API tests; `requirements-test-ha.txt` instead for the Home Assistant
   tests. CI (`test.yaml`, the workflow named `Test`) runs both as separate jobs; `validate.yaml` runs hassfest and HACS
