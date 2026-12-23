@@ -13,7 +13,7 @@ ruff format --check .
 pytest -q
 ```
 
-The Home Assistant tests (config flow, setup and polling, entities, actions) need Home Assistant: install `requirements-test-ha.txt` instead and run `pytest -q`. They mock `EverScentClient` with the fixtures in [tests/conftest.py](../tests/conftest.py). The [Test workflow](../.github/workflows/test.yaml) runs both. The [Validate workflow](../.github/workflows/validate.yaml) runs hassfest and the Marketplace repository validation.
+The Home Assistant tests (config flow, setup and polling, entities, actions) need Home Assistant: install `requirements-test-ha.txt` instead and run `pytest -q`. They mock `EverScentClient` with the fixtures in [tests/conftest.py](../tests/conftest.py). The [Test workflow](../.github/workflows/test.yaml) runs both. The [Validate workflow](../.github/workflows/validate.yaml) runs hassfest and the Marketplace repository validation, from images pinned by digest. Weekly, the [Image pins workflow](../.github/workflows/image-pins.yml) (Raineworks' shared one) checks those pins against their tags and opens a pull request moving any that moved.
 
 ## Releases
 
@@ -27,4 +27,6 @@ On every push to `master`, the [Release pull request workflow](../.github/workfl
 | `coordinator.py` | Polling and token persistence |
 | `config_flow.py` | Credentials, token and re-authentication flows |
 | `switch.py`, `sensor.py`, `binary_sensor.py`, `button.py`, `number.py` | Entity platforms |
+| `entity.py` | The base entity and its device |
 | `services.py`, `services.yaml` | The schedule actions |
+| `const.py`, `strings.json`, `translations/en.json` | Constants and text |

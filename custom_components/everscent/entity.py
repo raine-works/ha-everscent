@@ -2,13 +2,41 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable
 from typing import Any
 
+from homeassistant.core import callback
 from homeassistant.helpers.device_registry import DeviceInfo
+from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 from .const import DOMAIN
-from .coordinator import EverScentDataUpdateCoordinator
+from .coordinator import EverScentConfigEntry, EverScentDataUpdateCoordinator
+
+
+@callback
+def async_add_as_found(
+    entry: EverScentConfigEntry,
+    async_add_entities: AddConfigEntryEntitiesCallback,
+    entities: Callable[[], Iterable[EverScentEntity]],
+) -> None:
+    """Add a platform's entities now, and those a later poll finds.
+
+    ``entities`` returns every entity the coordinator's current data calls for; after
+    each poll, the ones whose unique id hasn't been added yet are. It keeps a
+    schedule or a diffuser added in the EverScent app from needing a reload.
+    """
+    added: set[str | None] = set()
+
+    @callback
+    def _add_new() -> None:
+        new = [entity for entity in entities() if entity.unique_id not in added]
+        if new:
+            added.update(entity.unique_id for entity in new)
+            async_add_entities(new)
+
+    _add_new()
+    entry.async_on_unload(entry.runtime_data.async_add_listener(_add_new))
 
 
 class EverScentEntity(CoordinatorEntity[EverScentDataUpdateCoordinator]):

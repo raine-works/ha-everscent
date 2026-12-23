@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterator
+
 from homeassistant.components.button import ButtonEntity
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers.entity_platform import AddConfigEntryEntitiesCallback
@@ -12,7 +14,7 @@ from .coordinator import (
     EverScentDataUpdateCoordinator,
     translate_api_errors,
 )
-from .entity import EverScentEntity
+from .entity import EverScentEntity, async_add_as_found
 
 
 async def async_setup_entry(
@@ -22,11 +24,13 @@ async def async_setup_entry(
 ) -> None:
     """Set up buttons for each device."""
     coordinator = entry.runtime_data
-    entities: list[ButtonEntity] = []
-    for device_id in coordinator.data:
-        entities.append(EverScentQuickScentButton(coordinator, device_id))
-        entities.append(EverScentAcknowledgeBottleButton(coordinator, device_id))
-    async_add_entities(entities)
+
+    def _entities() -> Iterator[EverScentEntity]:
+        for device_id in coordinator.data:
+            yield EverScentQuickScentButton(coordinator, device_id)
+            yield EverScentAcknowledgeBottleButton(coordinator, device_id)
+
+    async_add_as_found(entry, async_add_entities, _entities)
 
 
 class EverScentQuickScentButton(EverScentEntity, ButtonEntity):

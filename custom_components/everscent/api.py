@@ -125,7 +125,7 @@ class EverScentAuth:
 
         Firebase accounts that were created purely via a social provider
         (Google/Apple/Facebook) have no password until one is set; those users
-        must first set a password in the EverScent app. See the README.
+        must first set a password in the EverScent app. See docs/setup.md.
         """
         data = await _async_firebase_post(
             session,

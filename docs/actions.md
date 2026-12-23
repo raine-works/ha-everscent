@@ -1,6 +1,10 @@
 # Actions
 
-Both actions manage schedules. Find `device_id` and `schedule_group_id` in the [schedule switch attributes](entities.md).
+Both actions manage schedules. `schedule_group_id` is an attribute of each [schedule switch](entities.md#switches). `device_id` is EverScent's own number for the diffuser, not Home Assistant's device id. To read it, paste this into Developer tools → Template, with your diffuser's power switch:
+
+```jinja
+{{ (device_attr('switch.my_diffuser_power', 'identifiers') | first)[1] }}
+```
 
 ## everscent.set_schedule
 
@@ -18,7 +22,7 @@ Creates a schedule. Include `schedule_group_id` to update an existing one instea
 | `pausing_seconds` | No | Custom setting: seconds paused between mists. |
 | `concentration` | No | Custom setting: level 1 to 3. |
 
-Give either `standard_setting_id`, or all of `diffusing_seconds`, `pausing_seconds` and `concentration`. Anything else is refused.
+Give either `standard_setting_id`, or all of `diffusing_seconds`, `pausing_seconds` and `concentration`. A call with neither is refused; with both, the preset is used.
 
 With a preset:
 
@@ -60,6 +64,8 @@ data:
   schedule_group_id: "cfd1535c-1604-43ff-a9ed-7eb3a188024a"
 ```
 
-After either action the integration refreshes its data.
+With more than one EverScent account, the schedule is deleted from the account it's on. If none of them has it, the action fails with "Unknown EverScent schedule group id".
+
+After either action the integration refreshes its data. A new schedule's switch appears with that refresh.
 
 The actions are registered when the integration loads and stay available while Home Assistant runs. With no EverScent account set up they fail with "No EverScent account is configured".
